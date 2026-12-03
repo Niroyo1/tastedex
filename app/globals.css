@@ -1,26 +1,66 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+
+  /* Colors */
+  
+  --background: #09090B;
+  --background-secondary: #111113;
+
+  --surface: #18181B;
+  --surface-hover: #27272A;
+
+  --foreground: #FAFAFA;
+  --foreground-secondary: #A1A1AA;
+
+  --primary: #6D5DFD;
+  --primary-hover: #7E70FF;
+
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+
+  --border: #2A2A2F;
+
+  /* Radius */
+
+  --radius: 14px;
+
 }
 
-@theme inline {
+@theme {
+
+  --font-sans: var(--font-rajdhani), sans-serif;
+  --font-rajdhani: var(--font-rajdhani), sans-serif;
+
   --color-background: var(--background);
+  --color-background-secondary: var(--background-secondary);
+
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-foreground-secondary: var(--foreground-secondary);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --color-border: var(--border);
+
+  --radius-app: var(--radius);
+
+  --spacing-navbar: 72px;
+  --spacing-sidebar: 280px;
+
+  --shadow-card: 0 4px 16px rgba(0,0,0,.35);
+  --shadow-card-hover: 0 12px 32px rgba(0,0,0,.45);
+
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}

@@ -1,0 +1,213 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime? @map("email_verified")
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  library       Library[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+enum MediaType {
+  GAME
+  MOVIE
+  BOOK
+  SERIES
+  MUSIC
+  MANGA
+}
+
+enum LibrarySource {
+  STEAM
+  MANUAL
+  IMDB
+  SPOTIFY
+  OPEN_LIBRARY
+  MANGADEX
+}
+
+enum LibraryStatus {
+  BACKLOG
+  IN_PROGRESS
+  COMPLETED
+  DROPPED
+}
+
+model Game {
+  id         String   @id @default(cuid())
+  title      String
+  cover      String?
+  hero       String?
+  steamAppId Int?     @unique
+  createdAt  DateTime @default(now())
+  country     String?
+  hoursPlayed Int?
+
+  library Library[]
+}
+
+model Movie {
+  id          String   @id @default(cuid())
+  title       String
+  cover       String?
+  hero        String?
+  imdbId      String?  @unique
+  imdbRating  Float?
+  imdbUrl     String?
+  releaseDate String?
+  runtime     Int?
+  createdAt   DateTime @default(now())
+  country     String?
+
+  library Library[]
+}
+
+model Series {
+  id          String   @id @default(cuid())
+  title       String
+  cover       String?
+  hero        String?
+  imdbId      String?  @unique
+  imdbRating  Float?
+  imdbUrl     String?
+  releaseDate String?
+  seasons     Int?
+  createdAt   DateTime @default(now())
+  country     String?
+
+  library Library[]
+}
+
+model Book {
+  id        String   @id @default(cuid())
+  title     String
+  cover     String?
+  hero      String?
+  author    String?
+  pageCount Int?
+  createdAt DateTime @default(now())
+  country     String?
+  openLibraryId String? @unique
+  publishedDate String?
+  publisher     String?
+
+  library Library[]
+}
+
+model MusicArtist {
+  id         String   @id @default(cuid())
+  title      String
+  cover      String?
+  hero       String?
+  spotifyId  String   @unique
+  spotifyUrl String   @unique
+  createdAt  DateTime @default(now())
+  country     String?
+
+  library Library[]
+}
+
+model Manga {
+  id     String  @id @default(cuid())
+  title  String
+  cover  String?
+  hero   String?
+  author String?
+  publicationStatus String?
+  volumes  Int?
+  chapters Float?
+  country     String?
+  mangadexId  String?  @unique
+  createdAt   DateTime @default(now())
+
+  library Library[]
+}
+
+
+model Library {
+  id     String        @id @default(cuid())
+  userId String
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type   MediaType
+  source LibrarySource
+
+  gameId        String?
+  movieId       String?
+  seriesId      String?
+  bookId        String?
+  musicArtistId String?
+  mangaId       String?
+
+  game        Game?        @relation(fields: [gameId], references: [id])
+  movie       Movie?       @relation(fields: [movieId], references: [id])
+  series      Series?      @relation(fields: [seriesId], references: [id])
+  book        Book?        @relation(fields: [bookId], references: [id])
+  musicArtist MusicArtist? @relation(fields: [musicArtistId], references: [id])
+  manga       Manga?       @relation(fields: [mangaId], references: [id])
+
+  score       Int?
+  favorite    Boolean       @default(false)
+  status      LibraryStatus @default(BACKLOG)
+  notes       String?
+  ignored     Boolean       @default(false)
+  updatedAt   DateTime      @updatedAt
+  rank Int?
+
+  @@unique([userId, source, gameId])
+  @@unique([userId, source, movieId])
+  @@unique([userId, source, seriesId])
+  @@unique([userId, source, bookId])
+  @@unique([userId, source, musicArtistId])
+  @@unique([userId, source, mangaId])
+  @@index([userId, rank])
+}

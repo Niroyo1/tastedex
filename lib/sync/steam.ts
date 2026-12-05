@@ -226,7 +226,7 @@ async function getGameCountry(steamAppId: number): Promise<string | null> {
   return code ? (COUNTRY_CODES[code] ?? null) : null;
 }
 
-export async function importSteamGames(userId: string) {
+export async function importSteamGames() {
   const games = await getOwnedGames();
 
   let imported = 0;
@@ -270,15 +270,13 @@ export async function importSteamGames(userId: string) {
 
     await prisma.library.upsert({
       where: {
-        userId_source_gameId: {
-          userId,
+        source_gameId: {
           source: LibrarySource.STEAM,
           gameId: record.id,
         },
       },
       update: {},
       create: {
-        userId,
         type: MediaType.GAME,
         source: LibrarySource.STEAM,
         gameId: record.id,

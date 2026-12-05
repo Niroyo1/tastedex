@@ -103,7 +103,7 @@ function extractMangaDexId(link: string): string | null {
   return match ? match[1] : null;
 }
 
-export async function importManga(userId: string) {
+export async function importManga() {
   const rows = readCsv<MangaCsvRow>("manga.csv");
 
   let imported = 0;
@@ -153,15 +153,13 @@ export async function importManga(userId: string) {
 
     await prisma.library.upsert({
       where: {
-        userId_source_mangaId: {
-          userId,
+        source_mangaId: {
           source: LibrarySource.MANGADEX,
           mangaId: record.id,
         },
       },
       update: {},
       create: {
-        userId,
         type: MediaType.MANGA,
         source: LibrarySource.MANGADEX,
         mangaId: record.id,

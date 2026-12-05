@@ -71,7 +71,7 @@ function extractOlid(link: string): string | null {
   return match ? match[1] : null;
 }
 
-export async function importBooks(userId: string) {
+export async function importBooks() {
   const rows = readCsv<BookCsvRow>("books.csv");
 
   let imported = 0;
@@ -117,17 +117,15 @@ export async function importBooks(userId: string) {
       select: { id: true },
     });
 
-    await prisma.library.upsert({
+  await prisma.library.upsert({
       where: {
-        userId_source_bookId: {
-          userId,
+        source_bookId: {
           source: LibrarySource.OPEN_LIBRARY,
           bookId: book.id,
         },
       },
       update: {},
       create: {
-        userId,
         type: MediaType.BOOK,
         source: LibrarySource.OPEN_LIBRARY,
         bookId: book.id,

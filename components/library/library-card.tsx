@@ -103,6 +103,10 @@ export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Pro
 
   const reduceMotion = useReducedMotion();
   const rarity = getRarity(selectedGrade);
+  const globalGrade =
+    item.avgScore != null && item.ratingCount > 0
+      ? getGrade(Math.round(item.avgScore))
+      : null;
   const Icon = getMediaIcon(item.media.type);
   const flagUrl = getCountryFlagUrl(country);
 
@@ -272,10 +276,16 @@ export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Pro
                 <div className="flex items-end justify-between gap-[2cqw]">
                   <div className="flex min-w-0 flex-col gap-[1.5cqw]">
                     {isAdmin ? (
-                      <button
+                      <div className="flex flex-col items-end">
+                        {globalGrade && (
+                          <span className="text-[max(8px,3.8cqw)] uppercase tracking-wider text-white/60">
+                            Global {globalGrade}
+                          </span>
+                        )}
+                        <button
                         type="button"
                         disabled={pending}
-                        title="Click para editar país"
+                        title="Edit country"
                         onClick={(event) => {
                           event.stopPropagation();
                           setEditingCountry(true);
@@ -283,7 +293,8 @@ export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Pro
                         className="flex w-fit items-center transition-transform hover:scale-110 disabled:opacity-50"
                       >
                         {flag}
-                      </button>
+                        </button>
+                      </div>
                     ) : (
                       flag
                     )}
@@ -296,7 +307,7 @@ export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Pro
                   <button
                     type="button"
                     disabled={pending}
-                    title="Click para editar"
+                    title="Edit rating"
                     onClick={(event) => {
                       event.stopPropagation();
                       setEditingGrade(true);

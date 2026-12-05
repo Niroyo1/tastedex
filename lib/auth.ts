@@ -1,7 +1,6 @@
 import NextAuth from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
-import { ensureLibraryRows } from "@/lib/library-rows";
 import { authConfig } from "./auth.config";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -16,13 +15,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
 
       return session;
-    },
-  },
-  events: {
-    async createUser({ user }) {
-      if (user.id) {
-        await ensureLibraryRows(user.id);
-      }
     },
   },
 });

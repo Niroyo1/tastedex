@@ -13,9 +13,33 @@ export async function updateScore(
   idSchema.parse(libraryId);
   scoreSchema.parse(score);
 
-  await prisma.library.update({
-    where: { id: libraryId, userId },
-    data: { score },
+  await prisma.$transaction(async (tx) => {
+    if (score === null) {
+      await tx.userItem.updateMany({
+        where: { userId, libraryId },
+        data: { score: null, ratedAt: null },
+      });
+    } else {
+      await tx.userItem.upsert({
+        where: { userId_libraryId: { userId, libraryId } },
+        update: { score, ratedAt: new Date() },
+        create: { userId, libraryId, score, ratedAt: new Date() },
+      });
+    }
+
+    const stats = await tx.userItem.aggregate({
+      where: { libraryId, score: { not: null } },
+      _avg: { score: true },
+      _count: { score: true },
+    });
+
+    await tx.library.update({
+      where: { id: libraryId },
+      data: {
+        ratingCount: stats._count.score,
+        avgScore: stats._avg.score,
+      },
+    });
   });
 }
 
@@ -110,8 +134,9 @@ export async function ignoreLibraryItem(libraryId: string) {
 
   idSchema.parse(libraryId);
 
-  await prisma.library.update({
-    where: { id: libraryId, userId },
-    data: { ignored: true },
+  await prisma.userItem.upsert({
+    where: { userId_libraryId: { userId, libraryId } },
+    update: { ignored: true },
+    create: { userId, libraryId, ignored: true },
   });
 }

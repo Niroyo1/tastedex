@@ -15,8 +15,29 @@ model User {
   accounts      Account[]
   sessions      Session[]
   library       Library[]
+  items         UserItem[]
 
   @@map("users")
+}
+
+model UserItem {
+  id        String        @id @default(cuid())
+  userId    String
+  libraryId String
+  score     Int?
+  favorite  Boolean       @default(false)
+  status    LibraryStatus @default(BACKLOG)
+  notes     String?
+  ignored   Boolean       @default(false)
+  ratedAt   DateTime?
+  updatedAt DateTime      @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  library Library @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, libraryId])
+  @@index([libraryId])
+  @@index([userId, score])
 }
 
 model Account {
@@ -176,8 +197,8 @@ model Manga {
 
 model Library {
   id     String        @id @default(cuid())
-  userId String
-  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String?
+  user   User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   type   MediaType
   source LibrarySource
 
@@ -203,11 +224,22 @@ model Library {
   updatedAt   DateTime      @updatedAt
   rank Int?
 
+  ratingCount Int        @default(0)
+  avgScore    Float?
+  items       UserItem[]
+
   @@unique([userId, source, gameId])
   @@unique([userId, source, movieId])
   @@unique([userId, source, seriesId])
   @@unique([userId, source, bookId])
   @@unique([userId, source, musicArtistId])
   @@unique([userId, source, mangaId])
+  @@unique([source, gameId])
+  @@unique([source, movieId])
+  @@unique([source, seriesId])
+  @@unique([source, bookId])
+  @@unique([source, musicArtistId])
+  @@unique([source, mangaId])
   @@index([userId, rank])
+  @@index([avgScore])
 }

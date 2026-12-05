@@ -26,12 +26,12 @@ export default function LibraryFilters() {
         onChange={(e) => setFilter("type", e.target.value)}
         className="rounded-app border border-border bg-surface px-3 py-2"
       >
-        <option value="ALL">Todos</option>
-        <option value="GAME">Juegos</option>
-        <option value="MOVIE">Películas</option>
-        <option value="BOOK">Libros</option>
+        <option value="ALL">All</option>
+        <option value="GAME">Games</option>
+        <option value="MOVIE">Movies</option>
+        <option value="BOOK">Books</option>
         <option value="SERIES">Series</option>
-        <option value="MUSIC">Música</option>
+        <option value="MUSIC">Music</option>
         <option value="MANGA">Manga</option>
       </select>
 
@@ -40,9 +40,9 @@ export default function LibraryFilters() {
         onChange={(e) => setFilter("rated", e.target.value)}
         className="rounded-app border border-border bg-surface px-3 py-2"
       >
-        <option value="ALL">Todos</option>
-        <option value="RATED">Calificados</option>
-        <option value="UNRATED">Sin calificar</option>
+        <option value="ALL">All</option>
+        <option value="RATED">Rated</option>
+        <option value="UNRATED">Unrated</option>
       </select>
 
     </div>

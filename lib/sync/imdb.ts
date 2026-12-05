@@ -52,7 +52,7 @@ function parseImdbCsv(): ImdbMedia[] {
     .filter((item): item is ImdbMedia => item !== null);
 }
 
-export async function importImdbMedia(userId: string) {
+export async function importImdbMedia() {
   const media = parseImdbCsv();
 
   let imported = 0;
@@ -61,8 +61,8 @@ export async function importImdbMedia(userId: string) {
   for (const item of media) {
     const created =
       item.type === "MOVIE"
-        ? await upsertMovie(item, userId)
-        : await upsertSeries(item, userId);
+        ? await upsertMovie(item)
+        : await upsertSeries(item);
 
     created ? imported++ : updated++;
   }
@@ -74,7 +74,7 @@ export async function importImdbMedia(userId: string) {
   };
 }
 
-async function upsertMovie(item: ImdbMedia, userId: string): Promise<boolean> {
+async function upsertMovie(item: ImdbMedia): Promise<boolean> {
   const data = {
     title: item.title,
     imdbRating: item.imdbRating,
@@ -97,15 +97,13 @@ async function upsertMovie(item: ImdbMedia, userId: string): Promise<boolean> {
 
   await prisma.library.upsert({
     where: {
-      userId_source_movieId: {
-        userId,
+      source_movieId: {
         source: LibrarySource.IMDB,
         movieId: movie.id,
       },
     },
     update: {},
     create: {
-      userId,
       type: MediaType.MOVIE,
       source: LibrarySource.IMDB,
       movieId: movie.id,
@@ -115,7 +113,7 @@ async function upsertMovie(item: ImdbMedia, userId: string): Promise<boolean> {
   return !existed;
 }
 
-async function upsertSeries(item: ImdbMedia, userId: string): Promise<boolean> {
+async function upsertSeries(item: ImdbMedia): Promise<boolean> {
   const data = {
     title: item.title,
     imdbRating: item.imdbRating,
@@ -137,15 +135,13 @@ async function upsertSeries(item: ImdbMedia, userId: string): Promise<boolean> {
 
   await prisma.library.upsert({
     where: {
-      userId_source_seriesId: {
-        userId,
+      source_seriesId: {
         source: LibrarySource.IMDB,
         seriesId: series.id,
       },
     },
     update: {},
     create: {
-      userId,
       type: MediaType.SERIES,
       source: LibrarySource.IMDB,
       seriesId: series.id,

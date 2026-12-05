@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { ensureLibraryRows } from "@/lib/library-rows";
 import { getAdminUserId } from "@/lib/session";
 import { importBooks } from "@/lib/sync/books";
 import { importImdbMedia } from "@/lib/sync/imdb";
@@ -8,18 +7,13 @@ import { importMusicArtists } from "@/lib/sync/music";
 import { importSteamGames } from "@/lib/sync/steam";
 import { enrichMediaFromTmdb } from "@/lib/sync/tmdb";
 
-const handlers: Record<string, (userId: string) => Promise<unknown>> = {
+const handlers: Record<string, () => Promise<unknown>> = {
   steam: importSteamGames,
   books: importBooks,
   manga: importManga,
   music: importMusicArtists,
   imdb: importImdbMedia,
   tmdb: enrichMediaFromTmdb,
-  rows: async () => {
-    await ensureLibraryRows();
-
-    return { ok: true };
-  },
 };
 
 export async function POST(
@@ -29,9 +23,7 @@ export async function POST(
   const { kind } = await params;
 
   try {
-    const userId = await getAdminUserId();
-
-    if (!userId) {
+    if (!(await getAdminUserId())) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -39,7 +31,7 @@ export async function POST(
       return NextResponse.json({ error: "Unknown sync" }, { status: 404 });
     }
 
-    return NextResponse.json(await handlers[kind](userId));
+    return NextResponse.json(await handlers[kind]());
   } catch (error) {
     console.error(error);
 

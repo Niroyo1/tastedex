@@ -20,7 +20,6 @@ const SYNC_ENDPOINTS = [
   { name: "Music", endpoint: "/api/sync/music" },
   { name: "IMDB", endpoint: "/api/sync/imdb" },
   { name: "TMDB", endpoint: "/api/sync/tmdb" },
-  { name: "Share with users", endpoint: "/api/sync/rows" },
 ];
 
 const createSteps = (): SyncStep[] =>

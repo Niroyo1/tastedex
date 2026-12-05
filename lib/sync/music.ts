@@ -109,7 +109,7 @@ function parseMusicArtists(): MusicArtist[] {
   });
 }
 
-export async function importMusicArtists(userId: string) {
+export async function importMusicArtists() {
   const artists = parseMusicArtists();
 
   let imported = 0;
@@ -153,20 +153,19 @@ export async function importMusicArtists(userId: string) {
 
     await prisma.library.upsert({
       where: {
-        userId_source_musicArtistId: {
-          userId,
+        source_musicArtistId: {
           source: LibrarySource.SPOTIFY,
           musicArtistId: artistId,
         },
       },
       update: {},
       create: {
-        userId,
         type: MediaType.MUSIC,
         source: LibrarySource.SPOTIFY,
         musicArtistId: artistId,
       },
     });
+    
   }
 
   return {

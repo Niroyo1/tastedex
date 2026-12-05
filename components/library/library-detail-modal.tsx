@@ -289,6 +289,15 @@ export default function LibraryDetailModal({ libraryId, onClose }: Props) {
                         —
                       </span>
                     )}
+
+                    {detail.avgScore != null && detail.ratingCount > 0 && (
+                      <p className="mt-1 text-xs text-foreground-secondary">
+                        Global {getGrade(Math.round(detail.avgScore))} ·{" "}
+                        {detail.ratingCount}{" "}
+                        {detail.ratingCount === 1 ? "rating" : "ratings"}
+                      </p>
+                    )}
+                    
                   </div>
                 </div>
 

@@ -7,7 +7,6 @@ export default function AppImage(props: Props) {
     <Image
       {...props}
       sizes={props.sizes ?? "(max-width: 768px) 100vw, 300px"}
-      priority
     />
   );
 }

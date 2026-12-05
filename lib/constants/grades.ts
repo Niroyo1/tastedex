@@ -12,3 +12,16 @@ export const grades = [
   { label: "S+", min: 94, max: 97 },
   { label: "SSS", min: 98, max: 100 },
 ];
+
+export function getGrade(score: number | null) {
+  if (score === null) return null;
+
+  return (
+    grades.find((grade) => score >= grade.min && score <= grade.max)?.label ??
+    null
+  );
+}
+
+export function getScoreFromGrade(label: string) {
+  return grades.find((grade) => grade.label === label)?.min ?? null;
+}

@@ -86,11 +86,12 @@ export default function LibraryGrid({ library, isAdmin }: Props) {
 
   return (
     <>
-      <div className="grid grid-cols-8 gap-4">
-        {items.map((item) => (
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3 sm:gap-4">
+        {items.map((item, index) => (
           <LibraryCard
             key={item.id}
             item={item}
+            index={index}
             isAdmin={isAdmin}
             onIgnored={handleIgnored}
           />

@@ -33,8 +33,8 @@ export default function SyncAll() {
         className={clsx(
           "flex items-center gap-3 rounded-lg px-4 py-3 transition",
           running
-            ? "cursor-not-allowed bg-zinc-900 text-zinc-500"
-            : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
+            ? "cursor-not-allowed bg-surface text-foreground-secondary"
+            : "text-foreground-secondary hover:bg-surface hover:text-foreground"
         )}
       >
         <RefreshCw size={20} className={clsx(running && "animate-spin")} />
@@ -49,7 +49,7 @@ export default function SyncAll() {
               title={step.error}
               className={clsx(
                 "flex items-center gap-2 text-sm",
-                step.status === "error" ? "text-red-400" : "text-zinc-400"
+                step.status === "error" ? "text-red-400" : "text-foreground-secondary"
               )}
             >
               <StatusIcon status={step.status} />

@@ -1,6 +1,5 @@
 import { ReactNode } from "react";
-import Sidebar from "./sidebar";
-import Topbar from "./topbar";
+import AppShell from "./app-shell";
 import UserMenu from "./user-menu";
 import { auth } from "@/lib/auth";
 import { isAdmin } from "@/lib/session";
@@ -21,22 +20,8 @@ export default async function AppLayout({
   const admin = await isAdmin();
 
   return (
-    <div className="flex h-screen bg-zinc-950 text-white">
-
-      <Sidebar isAdmin={admin} />
-
-      <div className="flex flex-1 flex-col">
-
-        <Topbar>
-          <UserMenu />
-        </Topbar>
-
-        <main className="flex-1 overflow-auto p-8">
-          {children}
-        </main>
-
-      </div>
-
-    </div>
+    <AppShell isAdmin={admin} userMenu={<UserMenu />}>
+      {children}
+    </AppShell>
   );
 }

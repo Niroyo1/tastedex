@@ -1,15 +1,24 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { CSSProperties, useEffect, useState, useTransition } from "react";
 import {
-  EyeOff,
-  X,
-  Gamepad2,
-  Film,
-  Tv,
-  Music,
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+  type MotionStyle,
+} from "motion/react";
+import {
   Book,
   BookOpenText,
+  EyeOff,
+  Film,
+  Gamepad2,
+  Music,
+  Tv,
+  Check,
 } from "lucide-react";
 
 import AppImage from "@/components/ui/app-image";
@@ -17,40 +26,38 @@ import { LibraryItem } from "@/types/library-item";
 import {
   ignoreLibraryItem,
   updateCountry,
-  updateRank,
   updateScore,
 } from "@/lib/actions/update";
+import { getGrade, getScoreFromGrade } from "@/lib/constants/grades";
+import { getRarity } from "@/lib/constants/rarity";
+import { CountryEditor, GradeEditor } from "./card-editors";
 import LibraryDetailModal from "./library-detail-modal";
-import { grades } from "../../lib/constants/grades"
 
 interface Props {
   item: LibraryItem;
   onIgnored?: (id: string) => void;
   isAdmin?: boolean;
+  index?: number;
 }
 
-function getGrade(score: number | null) {
-  if (score === null) return null;
+const TYPE_TAGS: Record<string, string> = {
+  GAME: "Game",
+  MOVIE: "Movie",
+  SERIES: "Series",
+  BOOK: "Book",
+  MUSIC: "Music",
+  MANGA: "Manga",
+};
 
-  return (
-    grades.find(
-      (grade) =>
-        score >= grade.min &&
-        score <= grade.max
-    )?.label ?? null
-  );
-}
+const SPARKLES = [
+  { left: "72%", top: "14%", delay: 0, size: 5 },
+  { left: "28%", top: "36%", delay: 0.8, size: 3.5 },
+  { left: "62%", top: "52%", delay: 1.6, size: 4.5 },
+  { left: "16%", top: "20%", delay: 2.2, size: 3 },
+  { left: "78%", top: "38%", delay: 1.1, size: 4 },
+];
 
-function getScoreFromGrade(grade: string) {
-  return (
-    grades.find((item) => item.label === grade)?.min ??
-    null
-  );
-}
-
-function getCountryFlagUrl(
-  countryCode: string | null | undefined
-) {
+function getCountryFlagUrl(countryCode: string | null | undefined) {
   if (!countryCode || countryCode.length !== 2) {
     return null;
   }
@@ -83,681 +90,310 @@ function getMediaIcon(type: string) {
   }
 }
 
-export default function LibraryCard({ item, onIgnored, isAdmin }: Props) {
-  const [editing, setEditing] = useState(false);
+export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Props) {
+  const [editingGrade, setEditingGrade] = useState(false);
   const [editingCountry, setEditingCountry] = useState(false);
-  const [editingRank, setEditingRank] = useState(false);
   const [viewingDetail, setViewingDetail] = useState(false);
 
-  const [selectedGrade, setSelectedGrade] = useState(
-    getGrade(item.score)
-  );
-
-  const [rank, setRankState] = useState(item.rank);
-  const [rankInput, setRankInput] = useState(
-    item.rank != null ? String(item.rank) : ""
-  );
-
+  const [selectedGrade, setSelectedGrade] = useState(getGrade(item.score));
   const [country, setCountry] = useState(
     item.media.country?.toUpperCase() ?? ""
   );
 
-  const [countryInput, setCountryInput] = useState(
-    item.media.country?.toUpperCase() ?? ""
-  );
-
   const [pending, startTransition] = useTransition();
+  const [confirmingIgnore, setConfirmingIgnore] = useState(false);
+
+  useEffect(() => {
+    if (!confirmingIgnore) return;
+
+    const timeout = setTimeout(() => setConfirmingIgnore(false), 3000);
+
+    return () => clearTimeout(timeout);
+  }, [confirmingIgnore]);
+
+  const reduceMotion = useReducedMotion();
+  const rarity = getRarity(selectedGrade);
+  const Icon = getMediaIcon(item.media.type);
+  const flagUrl = getCountryFlagUrl(country);
+
+  const mx = useMotionValue(0.5);
+  const my = useMotionValue(0.5);
+
+  const rotateY = useSpring(useTransform(mx, [0, 1], [-12, 12]), {
+    stiffness: 220,
+    damping: 22,
+  });
+
+  const rotateX = useSpring(useTransform(my, [0, 1], [12, -12]), {
+    stiffness: 220,
+    damping: 22,
+  });
+
+  const spotX = useTransform(mx, (value) => value * 100);
+  const spotY = useTransform(my, (value) => value * 100);
+
+  const spotlight = useMotionTemplate`radial-gradient(circle at ${spotX}% ${spotY}%, rgba(255,255,255,0.5), transparent 45%)`;
+  const stripePosition = useMotionTemplate`${spotX}% 50%`;
+
+  function handleMove(event: React.PointerEvent<HTMLElement>) {
+    if (reduceMotion) return;
+
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    mx.set((event.clientX - rect.left) / rect.width);
+    my.set((event.clientY - rect.top) / rect.height);
+  }
+
+  function handleLeave() {
+    mx.set(0.5);
+    my.set(0.5);
+  }
 
   function saveGrade(grade: string | null) {
-    const score = grade
-      ? getScoreFromGrade(grade)
-      : null;
+    const previous = selectedGrade;
 
     setSelectedGrade(grade);
-    setEditing(false);
+    setEditingGrade(false);
 
     startTransition(async () => {
-      await updateScore(item.id, score);
+      try {
+        await updateScore(item.id, grade ? getScoreFromGrade(grade) : null);
+      } catch {
+        setSelectedGrade(previous);
+      }
     });
   }
 
-  function openRankEditor() {
-    setRankInput(rank != null ? String(rank) : "");
-    setEditingRank(true);
-  }
+  function saveCountry(value: string) {
+    const previous = country;
 
-  function saveRank() {
-    const trimmed = rankInput.trim();
-    const value = trimmed === "" ? null : parseInt(trimmed, 10);
-
-    if (value !== null && (!Number.isFinite(value) || value < 1)) {
-      return;
-    }
-
-    setRankState(value);
-    setEditingRank(false);
-
-    startTransition(async () => {
-      await updateRank(item.id, value);
-    });
-  }
-
-  function openCountryEditor() {
-    setCountryInput(country);
-    setEditingCountry(true);
-  }
-
-  function saveCountry() {
-    const value = countryInput.trim().toUpperCase();
-
-    if (value !== "" && !/^[A-Z]{2}$/.test(value)) {
-      return;
-    }
-
-    const newCountry = value || "";
-
-    setCountry(newCountry);
+    setCountry(value);
     setEditingCountry(false);
 
     startTransition(async () => {
-      await updateCountry(item.id, newCountry || null);
+      try {
+        await updateCountry(item.id, value || null);
+      } catch {
+        setCountry(previous);
+      }
     });
   }
+
+  const flag = flagUrl ? (
+    <img
+      src={flagUrl}
+      alt={country}
+      title={country}
+      loading="lazy"
+      decoding="async"
+      className="h-[max(12px,5cqw)] w-[max(18px,7.5cqw)] rounded-sm object-cover"
+    />
+  ) : isAdmin ? (
+    <span className="text-xs text-white/50">-</span>
+  ) : null;
 
   return (
     <>
       <article
         onClick={() => setViewingDetail(true)}
-        className="group min-w-0 cursor-pointer overflow-hidden rounded-app border border-border bg-surface transition-all duration-200 hover:-translate-y-1 hover:border-primary/40"
+        onPointerMove={handleMove}
+        onPointerLeave={handleLeave}
+        style={{ animationDelay: `${(index % 12) * 40}ms` }}
+        className="animate-card-in @container group min-w-0 cursor-pointer"
       >
-
-        <div className="relative aspect-[2/3] overflow-hidden">
-
-          {item.media.cover ? (
-            <AppImage
-              src={item.media.cover}
-              alt={item.media.title}
-              fill
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-              sizes="12vw"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center bg-background text-foreground-secondary">
-              No image
-            </div>
-          )}
-
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3">
-
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-black/70">
-              {(() => {
-                const Icon = getMediaIcon(
-                  item.media.type
-                );
-
-                return <Icon size={16} />;
-              })()}
-            </div>
-
-            <button
-              type="button"
-              title="Ignore"
-              disabled={pending}
-              onClick={(event) => {
-                event.stopPropagation();
-                startTransition(async () => {
-                  await ignoreLibraryItem(item.id);
-                  onIgnored?.(item.id);
-                });
-              }}
-              className="
-                flex h-8 w-8
-                items-center justify-center
-                rounded-md
-                bg-black/70
-                text-white
-                opacity-0
-                transition-all
-                hover:bg-danger
-                group-hover:opacity-100
-              "
-            >
-              <EyeOff size={15} />
-            </button>
-
-          </div>
-          
-          {/*
-          <button
-            type="button"
-            disabled={pending}
-            onClick={(event) => {
-              event.stopPropagation();
-              openRankEditor();
-            }}
-            title="Click para editar posición global"
-            className="
-              absolute
-              bottom-3
-              left-3
-              flex
-              h-8
-              min-w-8
-              items-center
-              justify-center
-              gap-1
-              rounded-md
-              bg-black/70
-              px-2
-              text-sm
-              font-bold
-              text-white
-              backdrop-blur
-              transition-transform
-              hover:scale-105
-              disabled:opacity-50
-            "
+        <motion.div
+          whileHover={reduceMotion ? undefined : { y: -6 }}
+          transition={{ type: "spring", stiffness: 300, damping: 24 }}
+          style={
+            reduceMotion
+              ? undefined
+              : { rotateX, rotateY, transformPerspective: 900 }
+          }
+        >
+          <div
+            style={
+              {
+                backgroundImage: rarity.frame,
+                "--glow": rarity.glow,
+              } as CSSProperties
+            }
+            className={`relative aspect-[2/3] rounded-tl-[24cqw] rounded-tr-[9cqw] rounded-br-[9cqw] rounded-bl-[9cqw] p-[2px] shadow-[0_12px_40px_-14px_var(--glow)] transition-shadow duration-300 group-hover:shadow-[0_22px_60px_-12px_var(--glow)] ${
+              rarity.animated ? "animate-foil" : ""
+            }`}
           >
-            {rank != null ? `#${rank}` : "—"}
-          </button>
-          */}
-          
-        </div>
-
-        <div className="p-4">
-
-          <h3 className="truncate text-lg font-semibold">
-            {item.media.title}
-          </h3>
-
-          <div className="mt-3 flex items-center justify-between">
-
-             <button
-              type="button"
-              disabled={pending || !isAdmin}
-              onClick={(event) => {
-                event.stopPropagation();
-                openCountryEditor();
-              }}
-              title="Click para editar país"
-              className="
-                flex
-                h-6
-                min-w-5
-                items-center
-                justify-center
-                rounded-sm
-                transition-all
-                hover:scale-110
-                disabled:opacity-50
-              "
-            >
-              {getCountryFlagUrl(country) ? (
-                <img
-                  src={getCountryFlagUrl(country)!}
-                  alt={country}
-                  title={country}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-3 w-5 rounded-sm object-cover"
+            <div className="relative isolate h-full w-full overflow-hidden rounded-tl-[23cqw] rounded-tr-[8cqw] rounded-br-[8cqw] rounded-bl-[8cqw] bg-background">
+              {item.media.cover ? (
+                <AppImage
+                  src={item.media.cover}
+                  alt={item.media.title}
+                  fill
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 28vw, 14vw"
                 />
               ) : (
-                <span className="text-xs text-foreground-secondary">
-                  -
-                </span>
+                <div className="absolute inset-0 flex items-center justify-center text-foreground-secondary">
+                  No image
+                </div>
               )}
-            </button>
 
-            <button
-              type="button"
-              disabled={pending}
-              onClick={(event) => {
-                event.stopPropagation();
-                setEditing(true);
-              }}
-              title="Click para editar"
-              className="
-                flex
-                h-9
-                min-w-12
-                items-center
-                justify-center
-                rounded-md
-                border
-                border-border
-                bg-background
-                px-3
-                text-lg
-                font-bold
-                transition-all
-                hover:border-primary
-                hover:bg-surface-hover
-              "
-            >
-              {selectedGrade ?? "—"}
-            </button>
+              <div className="absolute left-[8cqw] top-[8cqw] flex items-center gap-[2cqw]">
+                <div className="flex size-[max(26px,10cqw)] items-center justify-center rounded-full bg-black/55 backdrop-blur">
+                  <Icon size={14} />
+                </div>
 
+                <button
+                  type="button"
+                  title={confirmingIgnore ? "Click again to hide" : "Ignore"}
+                  disabled={pending}
+                  onClick={(event) => {
+                    event.stopPropagation();
+
+                    if (!confirmingIgnore) {
+                      setConfirmingIgnore(true);
+                      return;
+                    }
+
+                    setConfirmingIgnore(false);
+
+                    startTransition(async () => {
+                      try {
+                        await ignoreLibraryItem(item.id);
+                        onIgnored?.(item.id);
+                      } catch {}
+                    });
+                  }}
+                  className={`flex size-[max(26px,10cqw)] items-center justify-center rounded-full text-white backdrop-blur transition-all ${
+                    confirmingIgnore
+                      ? "bg-danger opacity-100"
+                      : "bg-black/55 opacity-0 hover:bg-danger group-hover:opacity-100 pointer-coarse:opacity-100"
+                  }`}
+                >
+                  {confirmingIgnore ? <Check size={14} /> : <EyeOff size={14} />}
+                </button>
+              </div>
+
+              <div className="absolute inset-x-0 bottom-0 flex flex-col gap-[2cqw] bg-gradient-to-t from-black/90 via-black/55 to-transparent pb-[7cqw] pl-[8cqw] pr-[8cqw] pt-[22cqw]">
+                <h3 className="line-clamp-2 font-display-narrow text-[max(14px,10cqw)] leading-[0.95]">
+                  {item.media.title}
+                </h3>
+
+                <div className="h-px bg-white/40" />
+
+                <div className="flex items-end justify-between gap-[2cqw]">
+                  <div className="flex min-w-0 flex-col gap-[1.5cqw]">
+                    {isAdmin ? (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        title="Click para editar país"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setEditingCountry(true);
+                        }}
+                        className="flex w-fit items-center transition-transform hover:scale-110 disabled:opacity-50"
+                      >
+                        {flag}
+                      </button>
+                    ) : (
+                      flag
+                    )}
+
+                    <span className="truncate text-[max(9px,4.6cqw)] uppercase tracking-wider text-white/70">
+                      {item.media.secondaryInfo ?? ""}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={pending}
+                    title="Click para editar"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setEditingGrade(true);
+                    }}
+                    className="-mr-[2cqw] rounded-md px-[2cqw] py-[1cqw] transition-transform hover:scale-110"
+                  >
+                    {selectedGrade ? (
+                      <span
+                        className={`block bg-clip-text font-display-wide text-[max(20px,15cqw)] leading-none text-transparent ${
+                          rarity.animated ? "animate-foil" : ""
+                        }`}
+                        style={{ backgroundImage: rarity.frame }}
+                      >
+                        {selectedGrade}
+                      </span>
+                    ) : (
+                      <span className="block font-display-wide text-[max(20px,15cqw)] leading-none text-white/50">
+                        —
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {rarity.foil > 0 && (
+                <>
+                  <motion.div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 opacity-0 mix-blend-overlay transition-opacity duration-300 group-hover:opacity-[var(--foil)]"
+                    style={{ backgroundImage: spotlight, "--foil": rarity.foil } as MotionStyle}
+                  />
+
+                  <motion.div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 opacity-0 mix-blend-color-dodge transition-opacity duration-300 group-hover:opacity-[var(--foil)]"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(115deg, transparent 25%, rgba(255,255,255,0.5) 35%, rgba(120,210,255,0.5) 42%, rgba(255,130,210,0.5) 50%, rgba(255,230,140,0.5) 58%, transparent 68%)",
+                      backgroundSize: "260% 260%",
+                      backgroundPosition: stripePosition,
+                      "--foil": rarity.foil * 0.6,
+                    } as MotionStyle}
+                  />
+                </>
+              )}
+
+              {rarity.sparkles && (
+                <div aria-hidden className="pointer-events-none absolute inset-0">
+                  {SPARKLES.map((sparkle) => (
+                    <span
+                      key={sparkle.left + sparkle.top}
+                      className="animate-twinkle absolute text-white"
+                      style={{
+                        left: sparkle.left,
+                        top: sparkle.top,
+                        fontSize: `max(8px, ${sparkle.size}cqw)`,
+                        animationDelay: `${sparkle.delay}s`,
+                      }}
+                    >
+                      ✦
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-
-        </div>
-
+        </motion.div>
       </article>
 
-      {editing && (
-        <div
-          className="
-            fixed
-            inset-0
-            z-50
-            flex
-            items-center
-            justify-center
-            bg-black/70
-            p-4
-            backdrop-blur-sm
-          "
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setEditing(false);
-            }
-          }}
-        >
-
-          <div className="w-full max-w-md rounded-app border border-border bg-surface p-6 shadow-2xl">
-
-            <div className="mb-6 flex items-start justify-between">
-
-              <div>
-                <p className="text-sm text-foreground-secondary">
-                  Your rating
-                </p>
-
-                <h2 className="mt-1 text-2xl font-bold">
-                  {item.media.title}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                className="
-                  flex h-9 w-9
-                  items-center justify-center
-                  rounded-md
-                  text-foreground-secondary
-                  hover:bg-surface-hover
-                  hover:text-foreground
-                "
-              >
-                <X size={18} />
-              </button>
-
-            </div>
-
-            <div className="grid grid-cols-3 gap-3">
-
-              {grades.map((grade) => (
-                <button
-                  key={grade.label}
-                  type="button"
-                  disabled={pending}
-                  onClick={() => saveGrade(grade.label)}
-                  className={`
-                    flex
-                    h-20
-                    flex-col
-                    items-center
-                    justify-center
-                    rounded-app
-                    border
-                    transition-all
-                    ${
-                      selectedGrade === grade.label
-                        ? "border-primary bg-primary/15 text-primary"
-                        : "border-border bg-background hover:border-primary/50 hover:bg-surface-hover"
-                    }
-                  `}
-                >
-
-                  <span className="text-2xl font-bold">
-                    {grade.label}
-                  </span>
-
-                  <span className="mt-1 text-xs text-foreground-secondary">
-                    {grade.min}–{grade.max}
-                  </span>
-
-                </button>
-              ))}
-
-            </div>
-
-            <button
-              type="button"
-              onClick={() => saveGrade(null)}
-              disabled={pending}
-              className="
-                mt-4
-                w-full
-                rounded-md
-                border
-                border-border
-                py-2
-                text-sm
-                text-foreground-secondary
-                transition-colors
-                hover:bg-background
-                hover:text-foreground
-              "
-            >
-              Remove rating
-            </button>
-
-          </div>
-
-        </div>
-      )}
-
-      {editingRank && (
-        <div
-          className="
-            fixed
-            inset-0
-            z-50
-            flex
-            items-center
-            justify-center
-            bg-black/70
-            p-4
-            backdrop-blur-sm
-          "
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setEditingRank(false);
-            }
-          }}
-        >
-
-          <div className="w-full max-w-md rounded-app border border-border bg-surface p-6 shadow-2xl">
-
-            <div className="mb-6 flex items-start justify-between">
-
-              <div>
-                <p className="text-sm text-foreground-secondary">
-                  Global position
-                </p>
-
-                <h2 className="mt-1 text-2xl font-bold">
-                  {item.media.title}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setEditingRank(false)}
-                className="
-                  flex h-9 w-9
-                  items-center justify-center
-                  rounded-md
-                  text-foreground-secondary
-                  hover:bg-surface-hover
-                  hover:text-foreground
-                "
-              >
-                <X size={18} />
-              </button>
-
-            </div>
-
-            <input
-              autoFocus
-              type="number"
-              min={1}
-              inputMode="numeric"
-              value={rankInput}
-              onChange={(event) =>
-                setRankInput(event.target.value.replace(/[^0-9]/g, ""))
-              }
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  saveRank();
-                }
-
-                if (event.key === "Escape") {
-                  setEditingRank(false);
-                }
-              }}
-              placeholder="1"
-              className="
-                w-full
-                rounded-md
-                border
-                border-border
-                bg-background
-                px-4
-                py-3
-                text-center
-                text-2xl
-                font-bold
-                outline-none
-                transition-colors
-                focus:border-primary
-              "
-            />
-
-            <p className="mt-2 text-center text-xs text-foreground-secondary">
-              1 = favorite thing overall. Everything in between shifts to make room.
-            </p>
-
-            <button
-              type="button"
-              disabled={pending}
-              onClick={saveRank}
-              className="
-                mt-4
-                w-full
-                rounded-md
-                bg-primary
-                py-3
-                font-semibold
-                text-background
-                transition-opacity
-                hover:opacity-90
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-              "
-            >
-              Save position
-            </button>
-
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => {
-                setRankInput("");
-                setRankState(null);
-                setEditingRank(false);
-
-                startTransition(async () => {
-                  await updateRank(item.id, null);
-                });
-              }}
-              className="
-                mt-2
-                w-full
-                rounded-md
-                border
-                border-border
-                py-2
-                text-sm
-                text-foreground-secondary
-                transition-colors
-                hover:bg-background
-                hover:text-foreground
-              "
-            >
-              Remove position
-            </button>
-
-          </div>
-
-        </div>
+      {editingGrade && (
+        <GradeEditor
+          title={item.media.title}
+          selected={selectedGrade}
+          pending={pending}
+          onSelect={saveGrade}
+          onClose={() => setEditingGrade(false)}
+        />
       )}
 
       {editingCountry && (
-        <div
-          className="
-            fixed
-            inset-0
-            z-50
-            flex
-            items-center
-            justify-center
-            bg-black/70
-            p-4
-            backdrop-blur-sm
-          "
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setEditingCountry(false);
-            }
-          }}
-        >
-
-          <div className="w-full max-w-md rounded-app border border-border bg-surface p-6 shadow-2xl">
-
-            <div className="mb-6 flex items-start justify-between">
-
-              <div>
-                <p className="text-sm text-foreground-secondary">
-                  Country
-                </p>
-
-                <h2 className="mt-1 text-2xl font-bold">
-                  {item.media.title}
-                </h2>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setEditingCountry(false)}
-                className="
-                  flex h-9 w-9
-                  items-center justify-center
-                  rounded-md
-                  text-foreground-secondary
-                  hover:bg-surface-hover
-                  hover:text-foreground
-                "
-              >
-                <X size={18} />
-              </button>
-
-            </div>
-
-            <input
-              autoFocus
-              type="text"
-              maxLength={2}
-              value={countryInput}
-              onChange={(event) =>
-                setCountryInput(
-                  event.target.value
-                    .replace(/[^a-zA-Z]/g, "")
-                    .toUpperCase()
-                )
-              }
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  saveCountry();
-                }
-
-                if (event.key === "Escape") {
-                  setEditingCountry(false);
-                }
-              }}
-              placeholder="US"
-              className="
-                w-full
-                rounded-md
-                border
-                border-border
-                bg-background
-                px-4
-                py-3
-                text-center
-                text-2xl
-                font-bold
-                uppercase
-                outline-none
-                transition-colors
-                focus:border-primary
-              "
-            />
-
-            <p className="mt-2 text-center text-xs text-foreground-secondary">
-              ISO 3166-1 alpha-2
-            </p>
-
-            <button
-              type="button"
-              disabled={
-                pending ||
-                (countryInput !== "" &&
-                  !/^[A-Z]{2}$/.test(
-                    countryInput
-                  ))
-              }
-              onClick={saveCountry}
-              className="
-                mt-4
-                w-full
-                rounded-md
-                bg-primary
-                py-3
-                font-semibold
-                text-background
-                transition-opacity
-                hover:opacity-90
-                disabled:cursor-not-allowed
-                disabled:opacity-50
-              "
-            >
-              Save country
-            </button>
-
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => {
-                setCountryInput("");
-                setCountry("");
-                setEditingCountry(false);
-
-                startTransition(async () => {
-                  await updateCountry(item.id, null);
-                });
-              }}
-              className="
-                mt-2
-                w-full
-                rounded-md
-                border
-                border-border
-                py-2
-                text-sm
-                text-foreground-secondary
-                transition-colors
-                hover:bg-background
-                hover:text-foreground
-              "
-            >
-              Remove country
-            </button>
-
-          </div>
-
-        </div>
+        <CountryEditor
+          title={item.media.title}
+          initial={country}
+          pending={pending}
+          onSave={saveCountry}
+          onClose={() => setEditingCountry(false)}
+        />
       )}
 
       {viewingDetail && (

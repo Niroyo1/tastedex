@@ -1,15 +1,8 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireUserIdLimited } from "@/lib/session";
-import { requireAdmin } from "@/lib/session";
-import { setRank } from "@/lib/ranking";
-import {
-  countrySchema,
-  idSchema,
-  rankSchema,
-  scoreSchema,
-} from "@/lib/validation";
+import { requireAdmin, requireUserIdLimited } from "@/lib/session";
+import { countrySchema, idSchema, scoreSchema } from "@/lib/validation";
 
 export async function updateScore(
   libraryId: string,
@@ -24,18 +17,6 @@ export async function updateScore(
     where: { id: libraryId, userId },
     data: { score },
   });
-}
-
-export async function updateRank(
-  libraryId: string,
-  rank: number | null
-) {
-  const userId = await requireUserIdLimited("write");
-
-  idSchema.parse(libraryId);
-  rankSchema.parse(rank);
-
-  await setRank(userId, libraryId, rank);
 }
 
 export async function updateCountry(

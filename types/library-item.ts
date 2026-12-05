@@ -9,7 +9,6 @@ export type MediaKind =
 export interface LibraryItem {
   id: string;
   score: number | null;
-  rank: number | null;
 
   media: {
     id: string;
@@ -39,7 +38,6 @@ interface LibraryDetailBase {
   id: string;
   source: LibrarySourceKind;
   score: number | null;
-  rank: number | null;
   favorite: boolean;
   status: LibraryStatusKind;
   notes: string | null;

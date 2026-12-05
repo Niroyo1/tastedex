@@ -162,7 +162,6 @@ export async function getLibraryItemDetail(
     id: row.id,
     source: row.source,
     score: row.score,
-    rank: row.rank,
     favorite: row.favorite,
     status: row.status,
     notes: row.notes,
@@ -293,7 +292,6 @@ function toLibraryItem(
   return {
     id: row.id,
     score: row.score,
-    rank: row.rank,
     media: {
       id: media.id,
       title: media.title,

@@ -303,15 +303,6 @@ export default function LibraryDetailModal({ libraryId, onClose }: Props) {
                 </div>
 
                 <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-border pt-5 text-sm sm:grid-cols-3">
-                  <div>
-                    <p className="text-xs uppercase tracking-wider text-foreground-secondary">
-                      Global position
-                    </p>
-                    <p className="mt-0.5 font-semibold">
-                      {detail.rank != null ? `#${detail.rank}` : "—"}
-                    </p>
-                  </div>
-
                   {typeFields.map((field) => (
                     <div key={field.label}>
                       <p className="text-xs uppercase tracking-wider text-foreground-secondary">

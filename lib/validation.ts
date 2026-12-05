@@ -18,8 +18,6 @@ export const scoreSchema = z
     "Invalid score"
   );
 
-export const rankSchema = z.number().int().min(1).max(100000).nullable();
-
 export const countrySchema = z
   .string()
   .trim()

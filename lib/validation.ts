@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { grades } from "@/lib/constants/grades";
+import { grades } from "@/lib/constants";
 
 export const idSchema = z
   .string()

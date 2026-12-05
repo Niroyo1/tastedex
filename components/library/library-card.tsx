@@ -28,8 +28,7 @@ import {
   updateCountry,
   updateScore,
 } from "@/lib/actions/update";
-import { getGrade, getScoreFromGrade } from "@/lib/constants/grades";
-import { getRarity } from "@/lib/constants/rarity";
+import { getGrade, getRarity, getScoreFromGrade } from "@/lib/constants";
 import { CountryEditor, GradeEditor } from "./card-editors";
 import LibraryDetailModal from "./library-detail-modal";
 
@@ -39,15 +38,6 @@ interface Props {
   isAdmin?: boolean;
   index?: number;
 }
-
-const TYPE_TAGS: Record<string, string> = {
-  GAME: "Game",
-  MOVIE: "Movie",
-  SERIES: "Series",
-  BOOK: "Book",
-  MUSIC: "Music",
-  MANGA: "Manga",
-};
 
 const SPARKLES = [
   { left: "72%", top: "14%", delay: 0, size: 5 },

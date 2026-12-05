@@ -6,15 +6,7 @@ import { Loader2, Menu, Search } from "lucide-react";
 import { LibraryItem } from "@/types/library-item";
 import { searchLibraryItems } from "@/lib/actions/library";
 import LibraryDetailModal from "@/components/library/library-detail-modal";
-
-const TYPE_LABELS: Record<string, string> = {
-  GAME: "Game",
-  MOVIE: "Movie",
-  SERIES: "Series",
-  BOOK: "Book",
-  MUSIC: "Music artist",
-  MANGA: "Manga",
-};
+import { TYPE_LABELS } from "@/lib/constants";
 
 interface Props {
   children?: ReactNode;

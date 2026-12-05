@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 
 import { LibraryItem, MediaKind } from "@/types/library-item";
-import { LIBRARY_PAGE_SIZE } from "@/lib/constants/library";
+import { LIBRARY_PAGE_SIZE } from "@/lib/constants";
 import { getLibraryItems } from "@/lib/actions/library";
 import LibraryCard from "./library-card";
 

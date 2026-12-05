@@ -2,9 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { navigation } from "./navigation";
-import SyncAll from "./sync-all";
+import { Home } from "lucide-react";
 import clsx from "clsx";
+import SyncAll from "./sync-all";
+
+const navigation = [
+  {
+    title: "Home",
+    href: "/",
+    icon: Home,
+  },
+];
 
 interface Props {
   isAdmin: boolean;

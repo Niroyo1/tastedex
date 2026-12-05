@@ -6,22 +6,12 @@ import { X } from "lucide-react";
 import AppImage from "@/components/ui/app-image";
 import { LibraryItemDetail } from "@/types/library-item";
 import { getLibraryItemDetail } from "@/lib/actions/library";
-import { getGrade } from "@/lib/constants/grades";
-import { getRarity } from "@/lib/constants/rarity";
+import { getGrade, getRarity, TYPE_LABELS } from "@/lib/constants";
 
 interface Props {
   libraryId: string;
   onClose: () => void;
 }
-
-const TYPE_LABELS: Record<string, string> = {
-  GAME: "Game",
-  MOVIE: "Movie",
-  SERIES: "Series",
-  BOOK: "Book",
-  MUSIC: "Music artist",
-  MANGA: "Manga",
-};
 
 function formatDate(date: Date | string) {
   return new Date(date).toLocaleDateString();

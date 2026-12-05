@@ -1,7 +1,8 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireAdmin, requireUserId } from "@/lib/session";
+import { requireUserIdLimited } from "@/lib/session";
+import { requireAdmin } from "@/lib/session";
 import { setRank } from "@/lib/ranking";
 import {
   countrySchema,
@@ -14,7 +15,7 @@ export async function updateScore(
   libraryId: string,
   score: number | null
 ) {
-  const userId = await requireUserId();
+  const userId = await requireUserIdLimited("write");
 
   idSchema.parse(libraryId);
   scoreSchema.parse(score);
@@ -29,7 +30,7 @@ export async function updateRank(
   libraryId: string,
   rank: number | null
 ) {
-  const userId = await requireUserId();
+  const userId = await requireUserIdLimited("write");
 
   idSchema.parse(libraryId);
   rankSchema.parse(rank);
@@ -124,7 +125,7 @@ export async function updateCountry(
 }
 
 export async function ignoreLibraryItem(libraryId: string) {
-  const userId = await requireUserId();
+  const userId = await requireUserIdLimited("write");
 
   idSchema.parse(libraryId);
 

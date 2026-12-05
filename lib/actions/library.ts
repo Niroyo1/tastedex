@@ -8,7 +8,7 @@ import {
   LibraryItemDetail,
   MediaKind,
 } from "@/types/library-item";
-import { requireUserId } from "@/lib/session";
+import { requireUserIdLimited } from "@/lib/session";
 
 export interface LibraryFilters {
   type?: MediaKind;
@@ -21,7 +21,6 @@ export interface LibraryFilters {
 export async function getLibraryItems(
   rawFilters: LibraryFilters = {}
 ): Promise<LibraryItem[]> {
-  const userId = await requireUserId();
   const filters = libraryFiltersSchema.parse(rawFilters);
   const where: Prisma.LibraryWhereInput = {
     ignored: false,
@@ -131,26 +130,18 @@ export async function getLibraryItems(
   return items;
 }
 
-/**
- * Thin wrapper around getLibraryItems for the topbar search dropdown —
- * capped small since it's a live-typing autocomplete, not a full list.
- */
+
 export async function searchLibraryItems(query: string): Promise<LibraryItem[]> {
   if (typeof query !== "string" || !query.trim()) return [];
 
   return getLibraryItems({ search: query.trim().slice(0, 100), limit: 8 });
 }
 
-/**
- * Fetches everything the schema has for a single library item — every
- * column on its Library row plus every column on the specific media
- * table it points to. Used by the detail modal, so no field is left out
- * just because the summary card doesn't need it.
- */
+
 export async function getLibraryItemDetail(
   libraryId: string
 ): Promise<LibraryItemDetail | null> {
-   const userId = await requireUserId();
+   const userId = await requireUserIdLimited("read");
    idSchema.parse(libraryId);
 
   const row = await prisma.library.findFirst({

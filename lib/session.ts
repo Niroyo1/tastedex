@@ -1,5 +1,6 @@
 import "server-only";
 import { auth } from "@/lib/auth";
+import { enforceRateLimit, type RuleName } from "@/lib/rate-limit";
 
 export async function requireUserId() {
   const session = await auth();
@@ -32,6 +33,14 @@ export async function requireAdmin() {
   if (!(await isAdmin())) {
     throw new Error("Forbidden");
   }
+
+  return userId;
+}
+
+export async function requireUserIdLimited(rule: RuleName) {
+  const userId = await requireUserId();
+
+  await enforceRateLimit(rule, userId);
 
   return userId;
 }

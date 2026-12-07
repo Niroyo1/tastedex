@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LogOut } from "lucide-react";
 import { auth, signOut } from "@/lib/auth";
 
@@ -9,16 +10,22 @@ export default async function UserMenu() {
 
   return (
     <div className="flex items-center gap-3">
-      {user.image ? (
-        <img
-          src={user.image}
-          alt={user.name ?? ""}
-          referrerPolicy="no-referrer"
-          className="h-10 w-10 rounded-full object-cover"
-        />
-      ) : (
-        <div className="h-10 w-10 rounded-full bg-zinc-700" />
-      )}
+      <Link
+        href="/settings"
+        title="Settings"
+        className="block rounded-full transition-opacity hover:opacity-80"
+      >
+        {user.image ? (
+          <img
+            src={user.image}
+            alt={user.name ?? ""}
+            referrerPolicy="no-referrer"
+            className="h-10 w-10 rounded-full object-cover"
+          />
+        ) : (
+          <div className="h-10 w-10 rounded-full bg-surface-hover" />
+        )}
+      </Link>
 
       <form
         action={async () => {

@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import AppShell from "./app-shell";
+import Topbar from "./topbar";
 import UserMenu from "./user-menu";
 import { auth } from "@/lib/auth";
 import { isAdmin } from "@/lib/session";
@@ -20,8 +20,14 @@ export default async function AppLayout({
   const admin = await isAdmin();
 
   return (
-    <AppShell isAdmin={admin} userMenu={<UserMenu />}>
-      {children}
-    </AppShell>
+    <div className="flex min-h-dvh flex-col text-foreground">
+      <Topbar isAdmin={admin}>
+        <UserMenu />
+      </Topbar>
+
+      <main className="w-full flex-1 p-3 sm:p-6 lg:p-8">
+        {children}
+      </main>
+    </div>
   );
 }

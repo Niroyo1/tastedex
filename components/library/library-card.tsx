@@ -13,12 +13,12 @@ import {
 import {
   Book,
   BookOpenText,
+  Check,
   EyeOff,
   Film,
   Gamepad2,
   Music,
   Tv,
-  Check,
 } from "lucide-react";
 
 import AppImage from "@/components/ui/app-image";
@@ -37,6 +37,7 @@ interface Props {
   onIgnored?: (id: string) => void;
   isAdmin?: boolean;
   index?: number;
+  readOnly?: boolean;
 }
 
 const SPARKLES = [
@@ -80,7 +81,13 @@ function getMediaIcon(type: string) {
   }
 }
 
-export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Props) {
+export default function LibraryCard({
+  item,
+  onIgnored,
+  isAdmin,
+  index = 0,
+  readOnly = false,
+}: Props) {
   const [editingGrade, setEditingGrade] = useState(false);
   const [editingCountry, setEditingCountry] = useState(false);
   const [viewingDetail, setViewingDetail] = useState(false);
@@ -109,6 +116,7 @@ export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Pro
       : null;
   const Icon = getMediaIcon(item.media.type);
   const flagUrl = getCountryFlagUrl(country);
+  const canEditCountry = !!isAdmin && !readOnly;
 
   const mx = useMotionValue(0.5);
   const my = useMotionValue(0.5);
@@ -182,18 +190,37 @@ export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Pro
       decoding="async"
       className="h-[max(12px,5cqw)] w-[max(18px,7.5cqw)] rounded-sm object-cover"
     />
-  ) : isAdmin ? (
+  ) : canEditCountry ? (
     <span className="text-xs text-white/50">-</span>
   ) : null;
+
+  const gradeLabel = selectedGrade ? (
+    <span
+      className={`block bg-clip-text font-display-wide text-[max(20px,15cqw)] leading-none text-transparent ${
+        rarity.animated ? "animate-foil" : ""
+      }`}
+      style={{ backgroundImage: rarity.frame }}
+    >
+      {selectedGrade}
+    </span>
+  ) : (
+    <span className="block font-display-wide text-[max(20px,15cqw)] leading-none text-white/50">
+      —
+    </span>
+  );
 
   return (
     <>
       <article
-        onClick={() => setViewingDetail(true)}
+        onClick={() => {
+          if (!readOnly) setViewingDetail(true);
+        }}
         onPointerMove={handleMove}
         onPointerLeave={handleLeave}
         style={{ animationDelay: `${(index % 12) * 40}ms` }}
-        className="animate-card-in @container group min-w-0 cursor-pointer"
+        className={`animate-card-in @container group min-w-0 ${
+          readOnly ? "" : "cursor-pointer"
+        }`}
       >
         <motion.div
           whileHover={reduceMotion ? undefined : { y: -6 }}
@@ -205,24 +232,25 @@ export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Pro
           }
         >
           <div
-            style={
-              {
-                backgroundImage: rarity.frame,
-                "--glow": rarity.glow,
-              } as CSSProperties
-            }
-            className={`relative aspect-[2/3] rounded-tl-[24cqw] rounded-tr-[9cqw] rounded-br-[9cqw] rounded-bl-[9cqw] p-[2px] shadow-[0_12px_40px_-14px_var(--glow)] transition-shadow duration-300 group-hover:shadow-[0_22px_60px_-12px_var(--glow)] ${
-              rarity.animated ? "animate-foil" : ""
-            }`}
+            style={{ "--glow": rarity.glow } as CSSProperties}
+            className="relative aspect-[2/3] rounded-tl-[24cqw] rounded-tr-[9cqw] rounded-br-[9cqw] rounded-bl-[9cqw] shadow-[0_8px_24px_-16px_var(--glow)] transition-shadow duration-300 group-hover:shadow-[0_14px_36px_-14px_var(--glow)]"
           >
-            <div className="relative isolate h-full w-full overflow-hidden rounded-tl-[23cqw] rounded-tr-[8cqw] rounded-br-[8cqw] rounded-bl-[8cqw] bg-background">
+            <div
+              aria-hidden
+              style={{ backgroundImage: rarity.frame }}
+              className={`absolute inset-0 rounded-tl-[24cqw] rounded-tr-[9cqw] rounded-br-[9cqw] rounded-bl-[9cqw] opacity-45 transition-opacity duration-300 group-hover:opacity-80 ${
+                rarity.animated ? "animate-foil" : ""
+              }`}
+            />
+
+            <div className="absolute inset-px isolate overflow-hidden rounded-tl-[24cqw] rounded-tr-[9cqw] rounded-br-[9cqw] rounded-bl-[9cqw] bg-background">
               {item.media.cover ? (
                 <AppImage
                   src={item.media.cover}
                   alt={item.media.title}
                   fill
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 28vw, 14vw"
+                  sizes="(max-width: 640px) 25vw, (max-width: 1024px) 28vw, 14vw"
                 />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center text-foreground-secondary">
@@ -231,58 +259,54 @@ export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Pro
               )}
 
               <div className="absolute left-[8cqw] top-[8cqw] flex items-center gap-[2cqw]">
-                <div className="flex size-[max(26px,10cqw)] items-center justify-center rounded-full bg-black/55 backdrop-blur">
+                <div className="flex size-[max(26px,10cqw)] items-center justify-center rounded-full bg-black/55 backdrop-blur @max-[7.5rem]:hidden">
                   <Icon size={14} />
                 </div>
 
-                <button
-                  type="button"
-                  title={confirmingIgnore ? "Click again to hide" : "Ignore"}
-                  disabled={pending}
-                  onClick={(event) => {
-                    event.stopPropagation();
+                {!readOnly && (
+                  <button
+                    type="button"
+                    title={confirmingIgnore ? "Click again to hide" : "Ignore"}
+                    disabled={pending}
+                    onClick={(event) => {
+                      event.stopPropagation();
 
-                    if (!confirmingIgnore) {
-                      setConfirmingIgnore(true);
-                      return;
-                    }
+                      if (!confirmingIgnore) {
+                        setConfirmingIgnore(true);
+                        return;
+                      }
 
-                    setConfirmingIgnore(false);
+                      setConfirmingIgnore(false);
 
-                    startTransition(async () => {
-                      try {
-                        await ignoreLibraryItem(item.id);
-                        onIgnored?.(item.id);
-                      } catch {}
-                    });
-                  }}
-                  className={`flex size-[max(26px,10cqw)] items-center justify-center rounded-full text-white backdrop-blur transition-all ${
-                    confirmingIgnore
-                      ? "bg-danger opacity-100"
-                      : "bg-black/55 opacity-0 hover:bg-danger group-hover:opacity-100 pointer-coarse:opacity-100"
-                  }`}
-                >
-                  {confirmingIgnore ? <Check size={14} /> : <EyeOff size={14} />}
-                </button>
+                      startTransition(async () => {
+                        try {
+                          await ignoreLibraryItem(item.id);
+                          onIgnored?.(item.id);
+                        } catch {}
+                      });
+                    }}
+                    className={`flex size-[max(26px,10cqw)] items-center justify-center rounded-full text-white backdrop-blur transition-all ${
+                      confirmingIgnore
+                        ? "bg-danger opacity-100"
+                        : "bg-black/55 opacity-0 hover:bg-danger group-hover:opacity-100 pointer-coarse:opacity-100"
+                    }`}
+                  >
+                    {confirmingIgnore ? <Check size={14} /> : <EyeOff size={14} />}
+                  </button>
+                )}
               </div>
 
               <div className="absolute inset-x-0 bottom-0 flex flex-col gap-[2cqw] bg-gradient-to-t from-black/90 via-black/55 to-transparent pb-[7cqw] pl-[8cqw] pr-[8cqw] pt-[22cqw]">
-                <h3 className="line-clamp-2 font-display-narrow text-[max(14px,10cqw)] leading-[0.95]">
+                <h3 className="line-clamp-2 font-display-narrow text-[max(14px,10cqw)] leading-[0.95] @max-[7.5rem]:text-[11px]">
                   {item.media.title}
                 </h3>
 
-                <div className="h-px bg-white/40" />
+                <div className="h-px bg-white/40 @max-[7.5rem]:hidden" />
 
                 <div className="flex items-end justify-between gap-[2cqw]">
-                  <div className="flex min-w-0 flex-col gap-[1.5cqw]">
-                    {isAdmin ? (
-                      <div className="flex flex-col items-end">
-                        {globalGrade && (
-                          <span className="text-[max(8px,3.8cqw)] uppercase tracking-wider text-white/60">
-                            Global {globalGrade}
-                          </span>
-                        )}
-                        <button
+                  <div className="flex min-w-0 flex-col gap-[1.5cqw] @max-[7.5rem]:hidden">
+                    {canEditCountry ? (
+                      <button
                         type="button"
                         disabled={pending}
                         title="Edit country"
@@ -293,8 +317,7 @@ export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Pro
                         className="flex w-fit items-center transition-transform hover:scale-110 disabled:opacity-50"
                       >
                         {flag}
-                        </button>
-                      </div>
+                      </button>
                     ) : (
                       flag
                     )}
@@ -304,31 +327,32 @@ export default function LibraryCard({ item, onIgnored, isAdmin, index = 0 }: Pro
                     </span>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={pending}
-                    title="Edit rating"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setEditingGrade(true);
-                    }}
-                    className="-mr-[2cqw] rounded-md px-[2cqw] py-[1cqw] transition-transform hover:scale-110"
-                  >
-                    {selectedGrade ? (
-                      <span
-                        className={`block bg-clip-text font-display-wide text-[max(20px,15cqw)] leading-none text-transparent ${
-                          rarity.animated ? "animate-foil" : ""
-                        }`}
-                        style={{ backgroundImage: rarity.frame }}
-                      >
-                        {selectedGrade}
-                      </span>
-                    ) : (
-                      <span className="block font-display-wide text-[max(20px,15cqw)] leading-none text-white/50">
-                        —
+                  <div className="ml-auto flex flex-col items-end">
+                    {globalGrade && (
+                      <span className="text-[max(8px,3.8cqw)] uppercase tracking-wider text-white/60">
+                        Global {globalGrade}
                       </span>
                     )}
-                  </button>
+
+                    {readOnly ? (
+                      <div className="-mr-[2cqw] px-[2cqw] py-[1cqw]">
+                        {gradeLabel}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        title="Edit rating"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setEditingGrade(true);
+                        }}
+                        className="-mr-[2cqw] rounded-md px-[2cqw] py-[1cqw] transition-transform hover:scale-110"
+                      >
+                        {gradeLabel}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 

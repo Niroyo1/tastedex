@@ -16,6 +16,11 @@ model User {
   sessions      Session[]
   library       Library[]
   items         UserItem[]
+  handle        String?   @unique
+  displayName   String?   @map("display_name")
+  bio           String?
+  isPublic      Boolean   @default(false) @map("is_public")
+  showAvatar    Boolean   @default(false) @map("show_avatar")
 
   @@map("users")
 }

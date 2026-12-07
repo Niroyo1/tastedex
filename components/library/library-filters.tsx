@@ -1,11 +1,31 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import clsx from "clsx";
+
+const TYPES = [
+  ["ALL", "All"],
+  ["GAME", "Games"],
+  ["MOVIE", "Movies"],
+  ["SERIES", "Series"],
+  ["BOOK", "Books"],
+  ["MUSIC", "Music"],
+  ["MANGA", "Manga"],
+];
+
+const RATED = [
+  ["ALL", "All"],
+  ["RATED", "Rated"],
+  ["UNRATED", "Unrated"],
+];
 
 export default function LibraryFilters() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+
+  const type = params.get("type") ?? "ALL";
+  const rated = params.get("rated") ?? "ALL";
 
   function setFilter(key: string, value: string) {
     const search = new URLSearchParams(params);
@@ -19,31 +39,43 @@ export default function LibraryFilters() {
   }
 
   return (
-    <div className="mb-8 flex flex-wrap gap-4">
+    <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
 
-      <select
-        value={params.get("type") ?? "ALL"}
-        onChange={(e) => setFilter("type", e.target.value)}
-        className="rounded-app border border-border bg-surface px-3 py-2"
-      >
-        <option value="ALL">All</option>
-        <option value="GAME">Games</option>
-        <option value="MOVIE">Movies</option>
-        <option value="BOOK">Books</option>
-        <option value="SERIES">Series</option>
-        <option value="MUSIC">Music</option>
-        <option value="MANGA">Manga</option>
-      </select>
+      <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+        {TYPES.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setFilter("type", value)}
+            className={clsx(
+              "flex-shrink-0 rounded-full border px-3 py-1.5 text-sm transition-colors",
+              type === value
+                ? "border-primary bg-primary/15 text-foreground"
+                : "border-border text-foreground-secondary hover:bg-surface hover:text-foreground"
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-      <select
-        value={params.get("rated") ?? "ALL"}
-        onChange={(e) => setFilter("rated", e.target.value)}
-        className="rounded-app border border-border bg-surface px-3 py-2"
-      >
-        <option value="ALL">All</option>
-        <option value="RATED">Rated</option>
-        <option value="UNRATED">Unrated</option>
-      </select>
+      <div className="flex w-fit gap-1 rounded-full border border-border p-1">
+        {RATED.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setFilter("rated", value)}
+            className={clsx(
+              "rounded-full px-3 py-1 text-sm transition-colors",
+              rated === value
+                ? "bg-primary/15 text-foreground"
+                : "text-foreground-secondary hover:text-foreground"
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
     </div>
   );

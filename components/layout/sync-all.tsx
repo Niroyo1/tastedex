@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Circle, Loader2, RefreshCw, X } from "lucide-react";
 import clsx from "clsx";
 
@@ -47,6 +47,23 @@ function StatusIcon({ status }: { status: SyncStatus }) {
 export default function SyncAll() {
   const [steps, setSteps] = useState<SyncStep[]>(createSteps);
   const [running, setRunning] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const run = useCallback(async () => {
     const update = (index: number, patch: Partial<SyncStep>) => {
@@ -92,37 +109,47 @@ export default function SyncAll() {
   const started = steps.some((step) => step.status !== "pending");
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={containerRef} className="relative">
       <button
-        onClick={run}
-        disabled={running}
-        className={clsx(
-          "flex items-center gap-3 rounded-app px-4 py-3 transition",
-          running
-            ? "cursor-not-allowed bg-surface text-foreground-secondary/60"
-            : "text-foreground-secondary hover:bg-surface hover:text-foreground"
-        )}
+        type="button"
+        title="Sync"
+        onClick={() => setOpen((value) => !value)}
+        className="flex h-10 w-10 items-center justify-center rounded-md text-foreground-secondary transition-colors hover:bg-surface-hover hover:text-foreground"
       >
-        <RefreshCw size={20} className={clsx(running && "animate-spin")} />
-        {running ? "Syncing..." : "Sync all"}
+        <RefreshCw size={18} className={clsx(running && "animate-spin")} />
       </button>
 
-      {started && (
-        <ul className="flex flex-col gap-1 px-4">
-          {steps.map((step) => (
-            <li
-              key={step.endpoint}
-              title={step.error}
-              className={clsx(
-                "flex items-center gap-2 text-sm",
-                step.status === "error" ? "text-danger" : "text-foreground-secondary"
-              )}
-            >
-              <StatusIcon status={step.status} />
-              {step.name}
-            </li>
-          ))}
-        </ul>
+      {open && (
+        <div className="absolute right-0 top-full z-50 mt-2 w-60 rounded-app border border-border bg-surface p-4 shadow-2xl">
+          <button
+            type="button"
+            onClick={run}
+            disabled={running}
+            className="w-full rounded-md bg-primary py-2 font-semibold text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {running ? "Syncing..." : "Sync all"}
+          </button>
+
+          {started && (
+            <ul className="mt-4 flex flex-col gap-1.5">
+              {steps.map((step) => (
+                <li
+                  key={step.endpoint}
+                  title={step.error}
+                  className={clsx(
+                    "flex items-center gap-2 text-sm",
+                    step.status === "error"
+                      ? "text-danger"
+                      : "text-foreground-secondary"
+                  )}
+                >
+                  <StatusIcon status={step.status} />
+                  {step.name}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </div>
   );

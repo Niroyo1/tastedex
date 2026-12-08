@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { POSTER_HOSTS } from "./lib/image-hosts";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -34,55 +35,10 @@ const nextConfig: NextConfig = {
 
     images: {
 
-        remotePatterns: [
-
-            {
-                protocol: "https",
-                hostname: "shared.cloudflare.steamstatic.com",
-            },
-
-            {
-                protocol: "https",
-                hostname: "shared.akamai.steamstatic.com",
-            },
-
-            {
-                protocol: "https",
-                hostname: "cdn.cloudflare.steamstatic.com",
-            },
-
-            {
-                protocol: 'https',
-                hostname: 'image.tmdb.org',
-                pathname: '/t/p/**',
-            },
-
-            {
-                protocol: "https",
-                hostname: "images.igdb.com",
-            },
-
-            {
-                protocol: 'https',
-                hostname: 'i.scdn.co',
-            },
-            
-            {
-                protocol: 'https',
-                hostname: 'shared.cloudflare.steamstatic.com',
-            },
-            
-            {
-                protocol: 'https',
-                hostname: 'covers.openlibrary.org'
-            },
-
-            {
-                protocol: 'https',
-                hostname: 'uploads.mangadex.org'
-            }
-
-        ]
+        remotePatterns: POSTER_HOSTS.map((hostname) => ({
+            protocol: "https" as const,
+            hostname,
+        })),
 
     }
 

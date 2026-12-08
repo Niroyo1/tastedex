@@ -96,6 +96,7 @@ export default function LibraryCard({
   const [country, setCountry] = useState(
     item.media.country?.toUpperCase() ?? ""
   );
+  const [cover, setCover] = useState(item.media.cover);
 
   const [pending, startTransition] = useTransition();
   const [confirmingIgnore, setConfirmingIgnore] = useState(false);
@@ -244,9 +245,9 @@ export default function LibraryCard({
             />
 
             <div className="absolute inset-px isolate overflow-hidden rounded-tl-[24cqw] rounded-tr-[9cqw] rounded-br-[9cqw] rounded-bl-[9cqw] bg-background">
-              {item.media.cover ? (
+              {cover ? (
                 <AppImage
-                  src={item.media.cover}
+                  src={cover}
                   alt={item.media.title}
                   fill
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
@@ -424,6 +425,7 @@ export default function LibraryCard({
       {viewingDetail && (
         <LibraryDetailModal
           libraryId={item.id}
+          onCoverChange={setCover}
           onClose={() => setViewingDetail(false)}
         />
       )}

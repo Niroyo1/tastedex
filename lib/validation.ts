@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { grades } from "@/lib/constants";
+import { POSTER_HOSTS } from "@/lib/image-hosts";
 
 export const idSchema = z
   .string()
@@ -89,3 +90,68 @@ export const bioSchema = z
   .trim()
   .max(160, "Max 160 characters")
   .refine(noControlChars, "Invalid characters");
+
+function extractDriveId(url: URL): string | null {
+  if (url.hostname !== "drive.google.com") return null;
+
+  const fromPath = url.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]{10,})/);
+
+  if (fromPath) return fromPath[1];
+
+  const fromQuery = url.searchParams.get("id");
+
+  return fromQuery && /^[A-Za-z0-9_-]{10,}$/.test(fromQuery) ? fromQuery : null;
+}
+
+export function parsePosterUrl(
+  value: string
+): { ok: true; url: string } | { ok: false; error: string } {
+  const raw = value.trim();
+
+  if (raw.length > 2048) {
+    return { ok: false, error: "That link is too long" };
+  }
+
+  let url: URL;
+
+  try {
+    url = new URL(raw);
+  } catch {
+    return { ok: false, error: "Enter a valid link" };
+  }
+
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.port !== ""
+  ) {
+    return { ok: false, error: "Use a plain https link" };
+  }
+
+  if (url.hostname === "drive.google.com") {
+    const driveId = extractDriveId(url);
+
+    if (!driveId) {
+      return {
+        ok: false,
+        error: "Use the share link of the image file, not a folder",
+      };
+    }
+
+    const direct = new URL(`https://lh3.googleusercontent.com/d/${driveId}=w600`);
+    const resourceKey = url.searchParams.get("resourcekey");
+
+    if (resourceKey && /^[A-Za-z0-9_-]+$/.test(resourceKey)) {
+      direct.searchParams.set("resourcekey", resourceKey);
+    }
+
+    url = direct;
+  }
+
+  if (!POSTER_HOSTS.includes(url.hostname)) {
+    return { ok: false, error: "That image site isn't allowed yet" };
+  }
+
+  return { ok: true, url: url.toString() };
+}

@@ -2,7 +2,8 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireUserIdLimited } from "@/lib/session";
-import { countrySchema, idSchema, scoreSchema } from "@/lib/validation";
+import { countrySchema, idSchema, scoreSchema, parsePosterUrl } from "@/lib/validation";
+import { catalogInclude, toLibraryItem } from "@/lib/catalog";
 
 export async function updateScore(
   libraryId: string,
@@ -139,4 +140,41 @@ export async function ignoreLibraryItem(libraryId: string) {
     update: { ignored: true },
     create: { userId, libraryId, ignored: true },
   });
+}
+
+export type PosterResult =
+  | { ok: true; customCover: string | null; cover: string | null }
+  | { ok: false; error: string };
+
+export async function updatePoster(
+  libraryId: string,
+  url: string | null
+): Promise<PosterResult> {
+  await requireAdmin();
+
+  idSchema.parse(libraryId);
+
+  let customCover: string | null = null;
+
+  if (typeof url === "string" && url.trim() !== "") {
+    const parsed = parsePosterUrl(url);
+
+    if (!parsed.ok) {
+      return { ok: false, error: parsed.error };
+    }
+
+    customCover = parsed.url;
+  }
+
+  const row = await prisma.library.update({
+    where: { id: libraryId },
+    data: { customCover },
+    include: catalogInclude,
+  });
+
+  return {
+    ok: true,
+    customCover,
+    cover: toLibraryItem(row, null)?.media.cover ?? null,
+  };
 }

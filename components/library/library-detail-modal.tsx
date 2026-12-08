@@ -1,16 +1,19 @@
 "use client";
 
-import { CSSProperties, useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { CSSProperties, useEffect, useState, useTransition } from "react";
+import { Pencil, X } from "lucide-react";
 
 import AppImage from "@/components/ui/app-image";
 import { LibraryItemDetail } from "@/types/library-item";
 import { getLibraryItemDetail } from "@/lib/actions/library";
+import { updatePoster } from "@/lib/actions/update";
 import { getGrade, getRarity, TYPE_LABELS } from "@/lib/constants";
+import { PosterEditor } from "./card-editors";
 
 interface Props {
   libraryId: string;
   onClose: () => void;
+  onCoverChange?: (cover: string | null) => void;
 }
 
 function formatDate(date: Date | string) {
@@ -22,6 +25,8 @@ interface Field {
   value: string;
 }
 
+// Every field is schema-driven: only shown if the column actually has a
+// value, and only the columns that exist on that specific media table.
 function buildTypeFields(detail: LibraryItemDetail): Field[] {
   const fields: Field[] = [];
 
@@ -138,9 +143,16 @@ function getExternalLink(
   }
 }
 
-export default function LibraryDetailModal({ libraryId, onClose }: Props) {
+export default function LibraryDetailModal({
+  libraryId,
+  onClose,
+  onCoverChange,
+}: Props) {
   const [detail, setDetail] = useState<LibraryItemDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [editingPoster, setEditingPoster] = useState(false);
+  const [posterError, setPosterError] = useState<string | null>(null);
+  const [savingPoster, startSavingPoster] = useTransition();
 
   useEffect(() => {
     let cancelled = false;
@@ -168,13 +180,43 @@ export default function LibraryDetailModal({ libraryId, onClose }: Props) {
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !editingPoster) onClose();
     }
 
     document.addEventListener("keydown", handleKey);
 
     return () => document.removeEventListener("keydown", handleKey);
-  }, [onClose]);
+  }, [onClose, editingPoster]);
+
+  function savePoster(url: string | null) {
+    setPosterError(null);
+
+    startSavingPoster(async () => {
+      try {
+        const result = await updatePoster(libraryId, url);
+
+        if (!result.ok) {
+          setPosterError(result.error);
+          return;
+        }
+
+        setDetail((current) =>
+          current
+            ? ({
+                ...current,
+                customCover: result.customCover,
+                media: { ...current.media, cover: result.cover },
+              } as LibraryItemDetail)
+            : current
+        );
+
+        onCoverChange?.(result.cover);
+        setEditingPoster(false);
+      } catch {
+        setPosterError("Something went wrong. Please try again.");
+      }
+    });
+  }
 
   const link = detail ? getExternalLink(detail) : null;
   const typeFields = detail ? buildTypeFields(detail) : [];
@@ -248,15 +290,28 @@ export default function LibraryDetailModal({ libraryId, onClose }: Props) {
 
               <div className="relative -mt-14 px-5 pb-6 sm:px-6">
                 <div className="flex items-end gap-4">
-                  {detail.media.cover && (
-                    <div className="relative h-32 w-24 flex-shrink-0 overflow-hidden rounded-xl border-2 border-white/20 shadow-xl sm:h-36 sm:w-28">
-                      <AppImage
-                        src={detail.media.cover}
-                        alt={detail.media.title}
-                        fill
-                        className="object-cover"
-                        sizes="112px"
-                      />
+                  {(detail.media.cover || detail.canEditPoster) && (
+                    <div className="relative h-32 w-24 flex-shrink-0 overflow-hidden rounded-xl border-2 border-white/20 bg-surface-hover shadow-xl sm:h-36 sm:w-28">
+                      {detail.media.cover && (
+                        <AppImage
+                          src={detail.media.cover}
+                          alt={detail.media.title}
+                          fill
+                          className="object-cover"
+                          sizes="112px"
+                        />
+                      )}
+
+                      {detail.canEditPoster && (
+                        <button
+                          type="button"
+                          title="Edit poster"
+                          onClick={() => setEditingPoster(true)}
+                          className="absolute bottom-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition-colors hover:bg-black/80"
+                        >
+                          <Pencil size={13} />
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -297,7 +352,6 @@ export default function LibraryDetailModal({ libraryId, onClose }: Props) {
                         {detail.ratingCount === 1 ? "rating" : "ratings"}
                       </p>
                     )}
-                    
                   </div>
                 </div>
 
@@ -352,6 +406,20 @@ export default function LibraryDetailModal({ libraryId, onClose }: Props) {
           )}
         </div>
       </div>
+
+      {editingPoster && detail && (
+        <PosterEditor
+          title={detail.media.title}
+          initial={detail.customCover}
+          error={posterError}
+          pending={savingPoster}
+          onSave={savePoster}
+          onClose={() => {
+            setPosterError(null);
+            setEditingPoster(false);
+          }}
+        />
+      )}
     </div>
   );
 }

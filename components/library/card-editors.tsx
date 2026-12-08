@@ -3,6 +3,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { grades } from "@/lib/constants";
+import { parsePosterUrl } from "@/lib/validation";
 
 interface ModalProps {
   eyebrow: string;
@@ -165,6 +166,86 @@ export function CountryEditor({
         className="mt-2 w-full rounded-md border border-border py-2 text-sm text-foreground-secondary transition-colors hover:bg-background hover:text-foreground"
       >
         Remove country
+      </button>
+    </Modal>
+  );
+}
+
+interface PosterEditorProps {
+  title: string;
+  initial: string | null;
+  error: string | null;
+  pending: boolean;
+  onSave: (url: string | null) => void;
+  onClose: () => void;
+}
+
+export function PosterEditor({
+  title,
+  initial,
+  error,
+  pending,
+  onSave,
+  onClose,
+}: PosterEditorProps) {
+  const [value, setValue] = useState(initial ?? "");
+
+  const url = value.trim();
+  const parsed = url ? parsePosterUrl(url) : null;
+  const valid = parsed?.ok === true;
+
+  return (
+    <Modal eyebrow="Poster" title={title} onClose={onClose}>
+      <input
+        autoFocus
+        type="url"
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && valid) onSave(url);
+        }}
+        placeholder="https://..."
+        className="w-full rounded-md border border-border bg-background px-4 py-3 outline-none transition-colors focus:border-primary"
+      />
+
+      <p className="mt-2 text-xs text-foreground-secondary">
+        Paste a Google Drive share link (set to &quot;Anyone with the link&quot;)
+        or a direct image link from an allowed site.
+      </p>
+
+      {parsed && !parsed.ok && (
+        <p className="mt-2 text-sm text-danger">{parsed.error}</p>
+      )}
+
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+
+      {parsed?.ok && (
+        <div className="mt-4 flex justify-center">
+          <img
+            src={parsed.url}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="max-h-48 rounded-md border border-border object-contain"
+          />
+        </div>
+      )}
+
+      <button
+        type="button"
+        disabled={pending || !valid}
+        onClick={() => onSave(url)}
+        className="mt-4 w-full rounded-md bg-primary py-3 font-semibold text-background transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Save poster
+      </button>
+
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => onSave(null)}
+        className="mt-2 w-full rounded-md border border-border py-2 text-sm text-foreground-secondary transition-colors hover:bg-background hover:text-foreground"
+      >
+        Use default poster
       </button>
     </Modal>
   );

@@ -40,12 +40,14 @@ interface LibraryDetailBase {
   id: string;
   source: LibrarySourceKind;
   score: number | null;
-  avgScore: number | null;
-  ratingCount: number;
   favorite: boolean;
   status: LibraryStatusKind;
   notes: string | null;
   updatedAt: Date;
+  avgScore: number | null;
+  ratingCount: number;
+  customCover: string | null;
+  canEditPoster: boolean;
 }
 
 interface MediaFieldsBase {

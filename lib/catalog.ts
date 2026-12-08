@@ -136,7 +136,7 @@ export function toLibraryItem(
       title: media.title,
       country: media.country ?? null,
       type: row.type as MediaKind,
-      cover: media.cover,
+      cover: row.customCover ?? media.cover,
       secondaryInfo: describe(row),
     },
   };

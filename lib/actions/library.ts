@@ -3,7 +3,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { catalogInclude, toLibraryItem } from "@/lib/catalog";
-import { requireUserIdLimited } from "@/lib/session";
+import { isAdmin, requireUserIdLimited } from "@/lib/session";
 import { idSchema, libraryFiltersSchema } from "@/lib/validation";
 import {
   LibraryItem,
@@ -165,37 +165,65 @@ export async function getLibraryItemDetail(
     updatedAt: mine?.updatedAt ?? row.updatedAt,
     avgScore: row.avgScore,
     ratingCount: row.ratingCount,
+    customCover: row.customCover,
+    canEditPoster: await isAdmin(),
   };
+
+  const cover = row.customCover;
 
   switch (row.type) {
     case "GAME":
       return row.game
-        ? { ...base, type: "GAME", media: row.game }
+        ? {
+            ...base,
+            type: "GAME",
+            media: { ...row.game, cover: cover ?? row.game.cover },
+          }
         : null;
 
     case "MOVIE":
       return row.movie
-        ? { ...base, type: "MOVIE", media: row.movie }
+        ? {
+            ...base,
+            type: "MOVIE",
+            media: { ...row.movie, cover: cover ?? row.movie.cover },
+          }
         : null;
 
     case "SERIES":
       return row.series
-        ? { ...base, type: "SERIES", media: row.series }
+        ? {
+            ...base,
+            type: "SERIES",
+            media: { ...row.series, cover: cover ?? row.series.cover },
+          }
         : null;
 
     case "BOOK":
       return row.book
-        ? { ...base, type: "BOOK", media: row.book }
+        ? {
+            ...base,
+            type: "BOOK",
+            media: { ...row.book, cover: cover ?? row.book.cover },
+          }
         : null;
 
     case "MUSIC":
       return row.musicArtist
-        ? { ...base, type: "MUSIC", media: row.musicArtist }
+        ? {
+            ...base,
+            type: "MUSIC",
+            media: { ...row.musicArtist, cover: cover ?? row.musicArtist.cover },
+          }
         : null;
 
     case "MANGA":
       return row.manga
-        ? { ...base, type: "MANGA", media: row.manga }
+        ? {
+            ...base,
+            type: "MANGA",
+            media: { ...row.manga, cover: cover ?? row.manga.cover },
+          }
         : null;
 
     default:

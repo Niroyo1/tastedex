@@ -231,6 +231,7 @@ model Library {
 
   ratingCount Int        @default(0)
   avgScore    Float?
+  customCover String?
   items       UserItem[]
 
   @@unique([userId, source, gameId])
